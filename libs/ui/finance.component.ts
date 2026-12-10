@@ -10,7 +10,7 @@ import {
 import { FormsModule } from "@angular/forms";
 import { Api, money, localDay } from "../data-access/src/api";
 import { environment } from "../data-access/src/environment";
-import type { Workspace } from "../contracts/src/index";
+import type { Appointment, Workspace } from "../contracts/src/index";
 import { Icon } from "./icon";
 @Component({
   selector: "lv-finance",
@@ -23,6 +23,8 @@ export class FinanceComponent {
   private api = inject(Api);
   tenantId = input.required<string>();
   workspace = input.required<Workspace>();
+  fromAppointment = input<Appointment | null>(null);
+  focusedAppointment = signal<Appointment | null>(null);
   state = signal<any>(null);
   loading = signal(true);
   busy = signal(false);
@@ -50,9 +52,13 @@ export class FinanceComponent {
   manage = computed(() =>
     ["owner", "manager"].includes(this.workspace().tenant.role),
   );
-  currencies = computed(() => [
-    ...new Set(["EUR", ...this.workspace().services.map((s) => s.currency)]),
-  ]);
+  currencies = computed(() => {
+    const target = this.fromAppointment();
+    return [
+      ...new Set(["EUR", ...this.workspace().services.map((s) => s.currency),
+        ...(target ? [target.currency] : [])]),
+    ];
+  });
   openNow = computed(
     () =>
       this.state()?.day?.status === "open" && this.date === this.state()?.today,
@@ -94,12 +100,15 @@ export class FinanceComponent {
     effect(() => {
       this.tenantId();
       const w = this.workspace();
+      const appointment = this.fromAppointment();
       untracked(() => {
-        this.branchId = w.branches[0]?.id ?? "";
-        this.date = localDay(w.branches[0]?.timezone ?? "Europe/Madrid");
-        this.currency = w.services[0]?.currency ?? "EUR";
+        const branch = w.branches.find((b) => b.id === appointment?.branch_id) ?? w.branches[0];
+        this.branchId = branch?.id ?? "";
+        this.date = localDay(branch?.timezone ?? "Europe/Madrid");
+        this.currency = appointment?.currency ?? w.services[0]?.currency ?? "EUR";
         this.tab.set("day");
         this.clear();
+        this.focusedAppointment.set(appointment);
         void this.load();
       });
     });
@@ -119,6 +128,7 @@ export class FinanceComponent {
     this.loading.set(true);
     this.error.set("");
     try {
+      const requested = this.focusedAppointment();
       const data = await this.api.request(
         "/tenants/" +
           this.tenantId() +
@@ -127,10 +137,16 @@ export class FinanceComponent {
             branch_id: this.branchId,
             date: this.date,
             currency: this.currency,
+            ...(requested ? { appointment_id: requested.id } : {}),
           }),
       );
       if (sequence !== this.loadSequence) return;
       this.state.set(data);
+      if (requested && requested === this.focusedAppointment()) {
+        const pending = data.pending.find((a: any) => a.id === requested.id);
+        this.appointmentId = pending?.id ?? "";
+        this.chooseAppointment();
+      }
       this.rateDrafts = Object.fromEntries(
         data.rates.map((r: any) => [r.id, (r.rate_bps / 100).toFixed(2)]),
       );
@@ -178,13 +194,15 @@ export class FinanceComponent {
       )?.name ?? ""
     );
   }
-  chooseAppointment() {
+  chooseAppointment(manual = false) {
+    if (manual) this.focusedAppointment.set(null);
     const a = this.state()?.pending.find(
       (a: any) => a.id === this.appointmentId,
     );
     this.amount = a ? (a.due_cents / 100).toFixed(2) : "";
   }
   clear() {
+    this.focusedAppointment.set(null);
     this.mode = "payment";
     this.appointmentId = "";
     this.employeeId = "";
@@ -218,7 +236,11 @@ export class FinanceComponent {
         "POST",
         { ...body, request_key: this.key },
       );
+      const keepFocus = this.mode === "payment" && this.appointmentId === this.focusedAppointment()?.id
+        ? this.focusedAppointment()
+        : null;
       this.clear();
+      this.focusedAppointment.set(keepFocus);
     }, "Movimiento registrado.");
   }
   async close() {

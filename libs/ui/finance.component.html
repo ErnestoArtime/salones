@@ -72,6 +72,20 @@
     <p role="status">Cargando caja…</p>
   } @else if (state(); as s) {
     @if (tab() === "day") {
+      @if (focusedAppointment(); as appointment) {
+        <p class="status-message" role="status">
+          Cita de {{ appointment.customer_name }} · {{ appointment.service_name }}.
+          @if (!appointmentId) {
+            Esta cita ya no tiene saldo pendiente para cobrar.
+          } @else if (!s.day) {
+            Abre la caja para registrar el cobro.
+          } @else if (s.day.status === 'closed') {
+            La caja de hoy está cerrada. El saldo seguirá pendiente.
+          } @else {
+            Revisa el importe y el método antes de registrar el cobro.
+          }
+        </p>
+      }
       <div class="finance-summary">
         <div>
           <span>Cobros</span><strong>{{ money(received(), currency) }}</strong>
@@ -161,7 +175,7 @@
                   >Cita completada<select
                     name="appointment"
                     [(ngModel)]="appointmentId"
-                    (ngModelChange)="chooseAppointment()"
+                    (ngModelChange)="chooseAppointment(true)"
                     required
                   >
                     <option value="">Elige una cita pendiente</option>

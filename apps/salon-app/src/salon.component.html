@@ -119,7 +119,12 @@
         </p>
       }
       @if (notice()) {
-        <p class="status-message" role="status">{{ notice() }}</p>
+        <div class="status-message row">
+          <span role="status">{{ notice() }}</span>
+          @if(justCompleted(); as appointment) {
+            <button class="button" (click)="goToCash(appointment)">Ir a caja</button>
+          }
+        </div>
       }
       @if (data(); as w) {
         <div class="page-heading">
@@ -151,7 +156,7 @@
           }
         </div>
         @switch (page()) {
-          @case ("finance") {<lv-finance [tenantId]="tenantId" [workspace]="w" />}
+          @case ("finance") {<lv-finance [tenantId]="tenantId" [workspace]="w" [fromAppointment]="cashTarget()" />}
           @case ("site") {
             <lv-page-editor [tenantId]="tenantId" [role]="w.tenant.role" [publicUrl]="bookingUrl()" (saved)="load()" />
           }
@@ -736,6 +741,11 @@
         <span [class]="'badge ' + a.status">{{ statusLabel(a.status) }}</span>
         @if (a.notes) {
           <p>{{ a.notes }}</p>
+        }
+        @if (a.status === "completed" && a.price_cents > 0 && canBook()) {
+          <div class="row">
+            <button class="button primary" (click)="goToCash(a)">Consultar cobro en caja</button>
+          </div>
         }
         @if (a.status === "confirmed") {
           <div class="row">

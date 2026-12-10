@@ -121,7 +121,7 @@ export class FinanceController {
     @Query() query: unknown,
   ) {
     id.parse(tenant);
-    const q = scope.parse(query);
+    const q = scope.extend({ appointment_id: id.optional() }).parse(query);
     twoDecimalCurrency(q.currency);
     const user = await this.auth.user(req);
     return this.db.tenant(user, tenant, DESK, async (db, role) => {
@@ -147,8 +147,8 @@ export class FinanceController {
     coalesce(p.paid,0)::int AS paid_cents,(a.price_cents-coalesce(p.paid,0))::int AS due_cents
     FROM salon.appointments a JOIN salon.employees e ON e.tenant_id=a.tenant_id AND e.id=a.employee_id JOIN salon.customers c ON c.tenant_id=a.tenant_id AND c.id=a.customer_id
     LEFT JOIN LATERAL(SELECT sum(CASE WHEN kind='payment' THEN amount_cents ELSE -amount_cents END) AS paid FROM salon.money_entries WHERE tenant_id=a.tenant_id AND appointment_id=a.id AND kind IN ('payment','refund')) p ON true
-    WHERE a.tenant_id=$1 AND a.branch_id=$2 AND a.currency=$3 AND a.status='completed' AND coalesce(p.paid,0)<a.price_cents ORDER BY a.starts_at LIMIT 100`,
-          [tenant, q.branch_id, q.currency],
+    WHERE a.tenant_id=$1 AND a.branch_id=$2 AND a.currency=$3 AND a.status='completed' AND coalesce(p.paid,0)<a.price_cents ORDER BY (a.id = $4::uuid) DESC NULLS LAST, a.starts_at, a.id LIMIT 100`,
+          [tenant, q.branch_id, q.currency, q.appointment_id ?? null],
         )
       ).rows;
       const rates = MANAGE.includes(role)
