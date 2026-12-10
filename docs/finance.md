@@ -5,7 +5,7 @@ Gestión → Caja. Propiedad, gerencia y recepción pueden consultar y abrir caj
 ## Trabajo diario
 
 1. Selecciona sede y moneda. Abre la caja de hoy indicando el efectivo físico inicial. La fecha se calcula en la zona horaria de la sede.
-2. Completa una cita desde Agenda. En Caja aparecerá entre las pendientes de cobro de esa sede y moneda, también si el servicio se realizó otro día.
+2. Completa una cita desde Agenda y pulsa **Ir a caja**. Se seleccionan la cita, su sede y su moneda; si la caja aún no está abierta, la cita sigue seleccionada al abrirla. Desde una cita ya completada, **Consultar cobro en caja** muestra su saldo pendiente o avisa si ya está cubierta. También puedes elegir manualmente las citas pendientes, aunque el servicio se haya realizado en otro día.
 3. Registra el pago recibido en efectivo, tarjeta, transferencia u otro método. Se admiten pagos parciales y varios métodos hasta cubrir el precio de la cita.
 4. Para devolver, busca el cobro original y pulsa Devolver. Se utiliza el método original y se exige un motivo. Una devolución de un cobro antiguo se registra en la caja abierta de hoy, conservando el cierre anterior.
 5. Registra entradas y salidas manuales de efectivo con motivo. No cambian el valor de las citas ni las comisiones.

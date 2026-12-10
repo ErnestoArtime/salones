@@ -64,7 +64,7 @@ export async function fixture(admin) {
         owner.cookie,
       )
     ).data;
-    return { id: r.data.id, branch: w.branches[0].id };
+    return { id: r.data.id, branch: w.branches[0].id, slug: w.tenant.slug };
   }
   async function cleanup() {
     for (const tenant of tenants) {
@@ -96,6 +96,7 @@ export async function fixture(admin) {
         "audit_log",
         "appointments",
         "employee_services",
+        "schedules",
         "employees",
         "customers",
         "services",

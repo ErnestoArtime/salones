@@ -61,6 +61,8 @@ export class SalonApp {
   editing = "";
   draft: any = {};
   selected = signal<Appointment | null>(null);
+  cashTarget = signal<Appointment | null>(null);
+  justCompleted = signal<Appointment | null>(null);
   slots = signal<string[]>([]);
   slotsBusy = signal(false);
   private slotVersion = 0;
@@ -230,6 +232,8 @@ export class SalonApp {
     } finally {
       this.user.set(null);
       this.data.set(null);
+      this.cashTarget.set(null);
+      this.justCompleted.set(null);
       this.tenants.set([]);
     }
   }
@@ -238,6 +242,8 @@ export class SalonApp {
     document.querySelector<HTMLButtonElement>(".mobile-menu")?.focus();
   }
   navigate(key: string) {
+    this.cashTarget.set(null);
+    this.justCompleted.set(null);
     this.page.set(key);
     this.menuOpen.set(false);
     document.title = this.title() + " · Lavía";
@@ -248,6 +254,8 @@ export class SalonApp {
       void this.loadMembers();
   }
   async changeTenant() {
+    this.cashTarget.set(null);
+    this.justCompleted.set(null);
     this.data.set(null);
     this.employeeFilter.set("");
     await this.load();
@@ -320,6 +328,7 @@ export class SalonApp {
     this.selected.set(null);
     this.error.set("");
     this.notice.set("");
+    this.justCompleted.set(null);
     this.slots.set([]);
     this.history.set([]);
     this.requestKey = crypto.randomUUID();
@@ -590,9 +599,16 @@ export class SalonApp {
     return dt.toUTC().toISO()!;
   }
 
+  goToCash(a: Appointment) {
+    if (!this.canBook() || a.status !== "completed" || a.price_cents <= 0) return;
+    this.close();
+    this.navigate("finance");
+    this.cashTarget.set(a);
+  }
   async changeStatus(status: string) {
     const a = this.selected();
     if (!a) return;
+    this.justCompleted.set(null);
     await this.perform(async () => {
       await this.api.request(
         "/tenants/" + this.tenantId + "/appointments/" + a.id + "/status",
@@ -601,7 +617,9 @@ export class SalonApp {
       );
       this.close();
       await this.load();
-    }, "Cita actualizada.");
+      if (status === "completed" && this.canBook() && a.price_cents > 0)
+        this.justCompleted.set({ ...a, status: "completed" });
+    }, status === "completed" ? "Cita completada." : "Cita actualizada.");
   }
   async removeAbsence(id: string) {
     await this.perform(async () => {
